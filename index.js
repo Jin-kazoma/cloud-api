@@ -328,6 +328,28 @@ app.post('/api/categories', async (req, res) => {
   }
 });
 
+// PATCH adjust stock
+app.patch('/api/products/:id/stock', async (req, res) => {
+  const { adjustment } = req.body;
+  if (!Number.isInteger(adjustment) || adjustment === 0) {
+    return res.status(400).json({ error: 'adjustment must be a non-zero whole number' });
+  }
+  try {
+    const result = await pool.query(
+      `UPDATE inventory SET quantity = quantity + $1
+       WHERE product_id = $2 AND quantity + $1 >= 0
+       RETURNING quantity`,
+      [adjustment, req.params.id]
+    );
+    if (result.rowCount === 0) {
+      return res.status(400).json({ error: 'Stock cannot go below zero' });
+    }
+    res.json({ success: true, quantity: result.rows[0].quantity });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 const PORT = process.env.PORT || 3001;
 
 app.listen(PORT, () =>
