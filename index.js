@@ -310,6 +310,24 @@ app.get("/api/sync-inventory", async (req, res) => {
   }
 });
 
+// POST create category
+app.post('/api/categories', async (req, res) => {
+  const { name } = req.body;
+  if (!name) return res.status(400).json({ error: 'name is required' });
+  try {
+    const result = await pool.query(
+      'INSERT INTO categories (name) VALUES ($1) RETURNING id, name',
+      [name]
+    );
+    res.json({ success: true, category: result.rows[0] });
+  } catch (err) {
+    if (err.code === '23505') {
+      return res.status(400).json({ error: 'Category already exists' });
+    }
+    res.status(500).json({ error: err.message });
+  }
+});
+
 const PORT = process.env.PORT || 3001;
 
 app.listen(PORT, () =>
