@@ -350,6 +350,27 @@ app.patch('/api/products/:id/stock', async (req, res) => {
   }
 });
 
+// DELETE product
+app.delete('/api/products/:id', async (req, res) => {
+  const { id } = req.params;
+  try {
+    const used = await pool.query('SELECT 1 FROM order_items WHERE product_id = $1 LIMIT 1', [id]);
+    if (used.rowCount > 0) {
+      return res.status(400).json({ error: 'Cannot delete: this product has existing orders.' });
+    }
+    const deleted = await pool.query('DELETE FROM products WHERE id = $1 RETURNING image_url', [id]);
+    if (deleted.rowCount === 0) return res.status(404).json({ error: 'Product not found' });
+
+    // Bonus: remove the Cloudinary image
+    const match = (deleted.rows[0].image_url || '').match(/(threadsync\/products\/[^.]+)/);
+    if (match) await cloudinary.uploader.destroy(match[1]).catch(() => {});
+
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 const PORT = process.env.PORT || 3001;
 
 app.listen(PORT, () =>
