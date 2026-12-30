@@ -371,6 +371,15 @@ app.delete('/api/products/:id', async (req, res) => {
   }
 });
 
+app.get('/api/sync-log', async (req, res) => {
+  try {
+    const result = await pool.query('SELECT * FROM sync_log ORDER BY id DESC LIMIT 50');
+    res.json(result.rows);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 const PORT = process.env.PORT || 3001;
 
 app.listen(PORT, () =>
